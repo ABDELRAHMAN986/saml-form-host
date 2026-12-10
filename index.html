@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>SAML Form Host</title></head><body>
+<p id="status">Loading…</p>
+<button id="btn" type="button">Submit SAML response</button>
+<script>
+function parseHash(){var h=location.hash.replace(/^#/,'');var out={};h.split('&').forEach(function(p){if(!p)return;var i=p.indexOf('=');var k=decodeURIComponent(p.slice(0,i));var v=decodeURIComponent(p.slice(i+1).replace(/\+/g,'%2B'));out[k]=v;});return out;}
+var q=parseHash();var form=null;
+function build(){form=document.createElement('form');form.method='POST';form.action=q.acs;var r=document.createElement('input');r.type='hidden';r.name='SAMLResponse';r.value=q.r;form.appendChild(r);var s=document.createElement('input');s.type='hidden';s.name='RelayState';s.value='';form.appendChild(s);document.body.appendChild(form);}
+if(q.acs&&q.r){build();document.getElementById('status').textContent='Parameters found. Submitting…';setTimeout(function(){form.submit();},300);}else{document.getElementById('status').textContent='Parameters not found.';}
+document.getElementById('btn').addEventListener('click',function(){if(form)form.submit();});
+</script></body></html>
