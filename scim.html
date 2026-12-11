@@ -8,9 +8,13 @@
   const p = new URLSearchParams(location.hash.slice(1));
   const token = p.get('t'), team = p.get('team'), action = p.get('action');
   const base = 'https://staging-api.gearset.com/scim/v2/' + team + '/Users';
-  const headers = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/scim+json', 'Accept': 'application/scim+json' };
+  const PROXY = 'https://saml-form-host.store63.workers.dev/scim?u=';
   async function call(method, url, body) {
-    const r = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    const r = await fetch(PROXY + encodeURIComponent(url), {
+      method: 'POST',
+      headers: { 'x-scim-token': token, 'x-scim-method': method, 'Content-Type': 'application/scim+json' },
+      body: body ? JSON.stringify(body) : ''
+    });
     const text = await r.text();
     out.textContent += '\n--- ' + method + ' ' + url + ' -> ' + r.status + '\n' + text;
     return { status: r.status, text };
