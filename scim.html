@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>SCIM runner</title></head>
+<body>
+<pre id="out">waiting…</pre>
+<script>
+(async () => {
+  const out = document.getElementById('out');
+  const p = new URLSearchParams(location.hash.slice(1));
+  const token = p.get('t'), team = p.get('team'), action = p.get('action');
+  const base = 'https://staging-api.gearset.com/scim/v2/' + team + '/Users';
+  const headers = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/scim+json', 'Accept': 'application/scim+json' };
+  async function call(method, url, body) {
+    const r = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    const text = await r.text();
+    out.textContent += '\n--- ' + method + ' ' + url + ' -> ' + r.status + '\n' + text;
+    return { status: r.status, text };
+  }
+  try {
+    out.textContent = 'action=' + action + ' team=' + team;
+    if (action === 'create') {
+      const un = p.get('un'), em = p.get('em') || un;
+      await call('POST', base, {
+        schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'],
+        userName: un,
+        emails: [{ value: em, primary: true }],
+        active: true
+      });
+    } else if (action === 'delete') {
+      await call('DELETE', base + '/' + p.get('uid'));
+    } else if (action === 'deactivate') {
+      await call('PATCH', base + '/' + p.get('uid'), {
+        schemas: ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
+        Operations: [{ op: 'replace', path: 'active', value: false }]
+      });
+    } else if (action === 'reactivate') {
+      await call('PATCH', base + '/' + p.get('uid'), {
+        schemas: ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
+        Operations: [{ op: 'replace', path: 'active', value: true }]
+      });
+    } else if (action === 'list') {
+      const f = encodeURIComponent('userName eq "' + p.get('un') + '"');
+      await call('GET', base + '?filter=' + f);
+    } else if (action === 'get') {
+      await call('GET', base + '/' + p.get('uid'));
+    }
+    out.textContent += '\nDONE';
+  } catch (e) {
+    out.textContent += '\nFETCH-ERROR: ' + e.name + ': ' + e.message;
+  }
+})();
+</script>
+</body></html>
